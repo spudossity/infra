@@ -1,0 +1,14 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release:
+    uses: spudossity/actions/.github/workflows/release.yml@7497e9d26292f2113176aa21a5dc0c9accc3b97a # v0.2.0
