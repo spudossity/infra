@@ -1,0 +1,25 @@
+name: Deploy dev
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Terragrunt action to run.
+        type: choice
+        options: [plan, apply]
+        default: plan
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    uses: spudossity/actions/.github/workflows/tofu-deploy.yml@d1b9529014d558d9f873337b27583ed94d2aabe7 # v0.1.0
+    with:
+      environment: dev
+      working-directory: live/dev
+      action: ${{ github.event_name == 'workflow_dispatch' && inputs.action || 'plan' }}
+    secrets: inherit

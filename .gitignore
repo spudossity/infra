@@ -1,0 +1,5 @@
+.terraform/
+.terragrunt-cache/
+*.tfstate*
+.tflint.d/
+crash.log
