@@ -10,4 +10,4 @@ permissions:
 
 jobs:
   verify:
-    uses: spudossity/actions/.github/workflows/tofu-verify.yml@main
+    uses: spudossity/actions/.github/workflows/tofu-verify.yml@d1b9529014d558d9f873337b27583ed94d2aabe7 # v0.1.0
