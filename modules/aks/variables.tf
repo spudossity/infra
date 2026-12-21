@@ -132,3 +132,18 @@ variable "outbound_ip_zones" {
     error_message = "outbound_ip_zones must contain 1-3 valid zones from [\"1\", \"2\", \"3\"]."
   }
 }
+
+variable "rbac_cluster_admin_principal_ids" {
+  description = "Entra object IDs (users, groups, or service principals) granted Azure Kubernetes Service RBAC Cluster Admin on the cluster resource group."
+  type        = set(string)
+
+  validation {
+    condition     = length(var.rbac_cluster_admin_principal_ids) > 0
+    error_message = "At least one cluster admin principal ID is required because local accounts are disabled."
+  }
+
+  validation {
+    condition     = alltrue([for id in var.rbac_cluster_admin_principal_ids : can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", id))])
+    error_message = "Each cluster admin principal ID must be an Entra object ID (UUID), not a UPN or app client ID."
+  }
+}

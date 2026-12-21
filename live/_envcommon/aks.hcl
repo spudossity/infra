@@ -39,4 +39,6 @@ inputs = {
   os_disk_size_gb   = try(local.env.locals.aks_os_disk_size_gb, 64)
   max_pods          = try(local.env.locals.aks_max_pods, 30)
   outbound_ip_zones = try(local.env.locals.aks_outbound_ip_zones, ["1"])
+
+  rbac_cluster_admin_principal_ids = local.env.locals.aks_rbac_cluster_admin_principal_ids
 }

@@ -5,6 +5,18 @@ mock_provider "azurerm" {
     }
   }
 
+  mock_data "azurerm_client_config" {
+    defaults = {
+      tenant_id = "22222222-2222-2222-2222-222222222222"
+    }
+  }
+
+  mock_data "azurerm_resource_group" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-infra-dev"
+    }
+  }
+
   mock_resource "azurerm_user_assigned_identity" {
     defaults = {
       id           = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-infra-dev/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-aks-infra-dev"
@@ -14,11 +26,12 @@ mock_provider "azurerm" {
 }
 
 variables {
-  name                = "aks-infra-dev"
-  dns_prefix          = "aks-infra-dev"
-  resource_group_name = "rg-infra-dev"
-  location            = "eastus2"
-  environment         = "dev"
+  name                             = "aks-infra-dev"
+  dns_prefix                       = "aks-infra-dev"
+  resource_group_name              = "rg-infra-dev"
+  location                         = "eastus2"
+  environment                      = "dev"
+  rbac_cluster_admin_principal_ids = ["6990a653-9076-43b3-8165-58ef599231b1"]
   tags = {
     project = "infra"
   }
@@ -63,8 +76,8 @@ run "defaults_match_dev_guardrails" {
   }
 
   assert {
-    condition     = azurerm_kubernetes_cluster.this.role_based_access_control_enabled && !azurerm_kubernetes_cluster.this.local_account_disabled
-    error_message = "RBAC should be enabled and local accounts kept for az aks get-credentials."
+    condition     = azurerm_kubernetes_cluster.this.role_based_access_control_enabled && azurerm_kubernetes_cluster.this.local_account_disabled
+    error_message = "RBAC should be enabled and local accounts disabled."
   }
 
   assert {
@@ -358,4 +371,105 @@ run "rejects_empty_outbound_ip_zones" {
   }
 
   expect_failures = [var.outbound_ip_zones]
+}
+
+run "entra_rbac_enabled_with_tenant_from_client_config" {
+  command = plan
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.azure_active_directory_role_based_access_control[0].azure_rbac_enabled
+    error_message = "Entra integration should use Azure RBAC for Kubernetes authorization."
+  }
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.azure_active_directory_role_based_access_control[0].tenant_id == data.azurerm_client_config.current.tenant_id
+    error_message = "Entra tenant should come from the current client config."
+  }
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.azure_active_directory_role_based_access_control[0].admin_group_object_ids == null
+    error_message = "Cluster admin should come from Azure RBAC assignments, not admin groups."
+  }
+}
+
+run "cluster_admin_assigned_to_single_principal_on_resource_group" {
+  command = plan
+
+  assert {
+    condition     = length(azurerm_role_assignment.rbac_cluster_admin) == 1
+    error_message = "One cluster admin principal should create one role assignment."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.rbac_cluster_admin["6990a653-9076-43b3-8165-58ef599231b1"].principal_id == "6990a653-9076-43b3-8165-58ef599231b1"
+    error_message = "The role assignment principal should be the configured object ID."
+  }
+
+  assert {
+    condition = alltrue([
+      for a in azurerm_role_assignment.rbac_cluster_admin :
+      a.role_definition_name == "Azure Kubernetes Service RBAC Cluster Admin" && a.scope == data.azurerm_resource_group.this.id
+    ])
+    error_message = "Cluster admin should be granted on the cluster resource group so it can be created before the cluster update."
+  }
+}
+
+run "cluster_admin_assigned_per_principal_on_resource_group" {
+  command = plan
+
+  variables {
+    rbac_cluster_admin_principal_ids = [
+      "6990a653-9076-43b3-8165-58ef599231b1",
+      "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+    ]
+  }
+
+  assert {
+    condition     = length(azurerm_role_assignment.rbac_cluster_admin) == 2
+    error_message = "Each cluster admin principal should get its own role assignment."
+  }
+
+  assert {
+    condition = alltrue([
+      for a in azurerm_role_assignment.rbac_cluster_admin :
+      a.role_definition_name == "Azure Kubernetes Service RBAC Cluster Admin" && a.scope == data.azurerm_resource_group.this.id
+    ])
+    error_message = "Every cluster admin assignment should use the Cluster Admin role on the resource group."
+  }
+}
+
+run "duplicate_cluster_admin_principals_collapse" {
+  command = plan
+
+  variables {
+    rbac_cluster_admin_principal_ids = [
+      "6990a653-9076-43b3-8165-58ef599231b1",
+      "6990a653-9076-43b3-8165-58ef599231b1",
+    ]
+  }
+
+  assert {
+    condition     = length(azurerm_role_assignment.rbac_cluster_admin) == 1
+    error_message = "Duplicate principal IDs should not create duplicate role assignments."
+  }
+}
+
+run "rejects_empty_cluster_admin_principals" {
+  command = plan
+
+  variables {
+    rbac_cluster_admin_principal_ids = []
+  }
+
+  expect_failures = [var.rbac_cluster_admin_principal_ids]
+}
+
+run "rejects_cluster_admin_upn_instead_of_object_id" {
+  command = plan
+
+  variables {
+    rbac_cluster_admin_principal_ids = ["justin@example.com"]
+  }
+
+  expect_failures = [var.rbac_cluster_admin_principal_ids]
 }
