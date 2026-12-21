@@ -34,8 +34,9 @@ inputs = {
   acr_id              = dependency.container_registry.outputs.id
   tags                = local.env.locals.default_tags
 
-  node_vm_size    = try(local.env.locals.aks_vm_size, "Standard_B2ms")
-  node_count      = try(local.env.locals.aks_node_count, 1)
-  os_disk_size_gb = try(local.env.locals.aks_os_disk_size_gb, 64)
-  max_pods        = try(local.env.locals.aks_max_pods, 30)
+  node_vm_size      = try(local.env.locals.aks_vm_size, "Standard_B2ms")
+  node_count        = try(local.env.locals.aks_node_count, 1)
+  os_disk_size_gb   = try(local.env.locals.aks_os_disk_size_gb, 64)
+  max_pods          = try(local.env.locals.aks_max_pods, 30)
+  outbound_ip_zones = try(local.env.locals.aks_outbound_ip_zones, ["1"])
 }

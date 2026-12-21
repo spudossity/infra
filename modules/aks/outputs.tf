@@ -27,3 +27,8 @@ output "tags" {
   description = "Tags applied to the AKS cluster."
   value       = azurerm_kubernetes_cluster.this.tags
 }
+
+output "outbound_ip_address" {
+  description = "Static outbound IPv4 address of the AKS cluster."
+  value       = azurerm_public_ip.outbound.ip_address
+}

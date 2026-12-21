@@ -121,3 +121,14 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "outbound_ip_zones" {
+  description = "Availability zones for the cluster's outbound Standard Public IP (pinned explicitly to avoid unsupported zones like eastus2 zone 4)."
+  type        = list(string)
+  default     = ["1"]
+
+  validation {
+    condition     = length(var.outbound_ip_zones) >= 1 && alltrue([for z in var.outbound_ip_zones : contains(["1", "2", "3"], z)])
+    error_message = "outbound_ip_zones must contain 1-3 valid zones from [\"1\", \"2\", \"3\"]."
+  }
+}
