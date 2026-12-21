@@ -1,0 +1,243 @@
+mock_provider "azurerm" {}
+
+variables {
+  name                = "aks-infra-dev"
+  dns_prefix          = "aks-infra-dev"
+  resource_group_name = "rg-infra-dev"
+  location            = "eastus2"
+  environment         = "dev"
+  tags = {
+    project = "infra"
+  }
+}
+
+run "defaults_match_dev_guardrails" {
+  command = plan
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.sku_tier == "Free"
+    error_message = "SKU tier should default to Free."
+  }
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.default_node_pool[0].vm_size == "Standard_B2ms"
+    error_message = "Node VM size should default to Standard_B2ms."
+  }
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.default_node_pool[0].node_count == 1
+    error_message = "Node count should default to 1."
+  }
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.default_node_pool[0].max_pods == 30
+    error_message = "max_pods should default to 30."
+  }
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.default_node_pool[0].os_disk_type == "Managed"
+    error_message = "OS disk type should be Managed."
+  }
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.default_node_pool[0].os_disk_size_gb == 64
+    error_message = "OS disk size should default to 64 GiB (P6)."
+  }
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.oidc_issuer_enabled && azurerm_kubernetes_cluster.this.workload_identity_enabled
+    error_message = "OIDC issuer and workload identity should be enabled."
+  }
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.role_based_access_control_enabled && !azurerm_kubernetes_cluster.this.local_account_disabled
+    error_message = "RBAC should be enabled and local accounts kept for az aks get-credentials."
+  }
+
+  assert {
+    condition = (
+      azurerm_kubernetes_cluster.this.network_profile[0].network_plugin == "azure" &&
+      azurerm_kubernetes_cluster.this.network_profile[0].network_plugin_mode == "overlay" &&
+      azurerm_kubernetes_cluster.this.network_profile[0].network_policy == "cilium" &&
+      azurerm_kubernetes_cluster.this.network_profile[0].network_data_plane == "cilium"
+    )
+    error_message = "Network profile should use Azure CNI overlay with Cilium policy and data plane."
+  }
+
+  assert {
+    condition     = length(azurerm_kubernetes_cluster.this.api_server_access_profile) == 0
+    error_message = "No API server access profile should be set when no authorized IP ranges are given."
+  }
+
+  assert {
+    condition     = length(azurerm_kubernetes_cluster.this.oms_agent) == 0
+    error_message = "Container Insights should be omitted by default."
+  }
+
+  assert {
+    condition = azurerm_kubernetes_cluster.this.tags == tomap({
+      project     = "infra"
+      environment = "dev"
+      managed_by  = "opentofu"
+    })
+    error_message = "Tags should merge caller tags with environment and managed_by."
+  }
+}
+
+run "no_acr_pull_without_acr_id" {
+  command = plan
+
+  assert {
+    condition     = length(azurerm_role_assignment.acr_pull) == 0
+    error_message = "AcrPull role assignment should not be created when acr_id is null."
+  }
+}
+
+run "acr_pull_with_acr_id" {
+  command = plan
+
+  variables {
+    acr_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-infra-shared/providers/Microsoft.ContainerRegistry/registries/crspudossity"
+  }
+
+  assert {
+    condition     = length(azurerm_role_assignment.acr_pull) == 1
+    error_message = "AcrPull role assignment should be created when acr_id is set."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.acr_pull[0].role_definition_name == "AcrPull" && azurerm_role_assignment.acr_pull[0].scope == var.acr_id
+    error_message = "Role assignment should grant AcrPull on the given registry."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.acr_pull[0].principal_id == join("", azurerm_kubernetes_cluster.this.kubelet_identity[*].object_id)
+    error_message = "AcrPull should be granted to the kubelet identity."
+  }
+}
+
+run "authorized_ip_ranges_applied" {
+  command = plan
+
+  variables {
+    api_server_authorized_ip_ranges = ["203.0.113.0/24"]
+  }
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.api_server_access_profile[0].authorized_ip_ranges == toset(["203.0.113.0/24"])
+    error_message = "Authorized IP ranges should be applied when provided."
+  }
+}
+
+run "node_pool_overrides_applied" {
+  command = plan
+
+  variables {
+    node_vm_size    = "Standard_B2as_v2"
+    node_count      = 2
+    max_pods        = 50
+    os_disk_size_gb = 128
+    sku_tier        = "Standard"
+  }
+
+  assert {
+    condition = (
+      azurerm_kubernetes_cluster.this.default_node_pool[0].vm_size == "Standard_B2as_v2" &&
+      azurerm_kubernetes_cluster.this.default_node_pool[0].node_count == 2 &&
+      azurerm_kubernetes_cluster.this.default_node_pool[0].max_pods == 50 &&
+      azurerm_kubernetes_cluster.this.default_node_pool[0].os_disk_size_gb == 128 &&
+      azurerm_kubernetes_cluster.this.sku_tier == "Standard"
+    )
+    error_message = "Explicit node pool and SKU overrides should be applied."
+  }
+}
+
+run "rejects_invalid_name" {
+  command = plan
+
+  variables {
+    name = "-aks-"
+  }
+
+  expect_failures = [var.name]
+}
+
+run "rejects_invalid_dns_prefix" {
+  command = plan
+
+  variables {
+    dns_prefix = "aks_dev"
+  }
+
+  expect_failures = [var.dns_prefix]
+}
+
+run "rejects_blank_resource_group_name" {
+  command = plan
+
+  variables {
+    resource_group_name = "  "
+  }
+
+  expect_failures = [var.resource_group_name]
+}
+
+run "rejects_blank_location" {
+  command = plan
+
+  variables {
+    location = "  "
+  }
+
+  expect_failures = [var.location]
+}
+
+run "rejects_invalid_environment" {
+  command = plan
+
+  variables {
+    environment = "shared"
+  }
+
+  expect_failures = [var.environment]
+}
+
+run "rejects_invalid_sku_tier" {
+  command = plan
+
+  variables {
+    sku_tier = "Premium"
+  }
+
+  expect_failures = [var.sku_tier]
+}
+
+run "rejects_zero_node_count" {
+  command = plan
+
+  variables {
+    node_count = 0
+  }
+
+  expect_failures = [var.node_count]
+}
+
+run "rejects_max_pods_below_minimum" {
+  command = plan
+
+  variables {
+    max_pods = 5
+  }
+
+  expect_failures = [var.max_pods]
+}
+
+run "rejects_os_disk_below_minimum" {
+  command = plan
+
+  variables {
+    os_disk_size_gb = 10
+  }
+
+  expect_failures = [var.os_disk_size_gb]
+}
