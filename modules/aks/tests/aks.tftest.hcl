@@ -1,4 +1,17 @@
-mock_provider "azurerm" {}
+mock_provider "azurerm" {
+  mock_resource "azurerm_public_ip" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-infra-dev/providers/Microsoft.Network/publicIPAddresses/pip-aks-infra-dev-outbound"
+    }
+  }
+
+  mock_resource "azurerm_user_assigned_identity" {
+    defaults = {
+      id           = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-infra-dev/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-aks-infra-dev"
+      principal_id = "11111111-1111-1111-1111-111111111111"
+    }
+  }
+}
 
 variables {
   name                = "aks-infra-dev"
@@ -240,4 +253,109 @@ run "rejects_os_disk_below_minimum" {
   }
 
   expect_failures = [var.os_disk_size_gb]
+}
+
+run "outbound_ip_pinned_to_zone_1_by_default" {
+  command = plan
+
+  assert {
+    condition = (
+      azurerm_public_ip.outbound.name == "pip-aks-infra-dev-outbound" &&
+      azurerm_public_ip.outbound.sku == "Standard" &&
+      azurerm_public_ip.outbound.allocation_method == "Static" &&
+      azurerm_public_ip.outbound.resource_group_name == var.resource_group_name &&
+      azurerm_public_ip.outbound.location == var.location
+    )
+    error_message = "Outbound public IP should be a Standard static IP in the cluster resource group."
+  }
+
+  assert {
+    condition     = azurerm_public_ip.outbound.zones == toset(["1"])
+    error_message = "Outbound public IP should default to zone 1 only, avoiding unsupported zones such as eastus2 zone 4."
+  }
+
+  assert {
+    condition = azurerm_public_ip.outbound.tags == tomap({
+      project     = "infra"
+      environment = "dev"
+      managed_by  = "opentofu"
+    })
+    error_message = "Outbound public IP tags should merge caller tags with environment and managed_by."
+  }
+}
+
+run "cluster_uses_user_assigned_identity_with_outbound_ip_access" {
+  command = plan
+
+  assert {
+    condition     = azurerm_user_assigned_identity.cluster.name == "id-aks-infra-dev" && azurerm_user_assigned_identity.cluster.resource_group_name == var.resource_group_name
+    error_message = "Cluster user-assigned identity should be created in the cluster resource group."
+  }
+
+  assert {
+    condition = azurerm_user_assigned_identity.cluster.tags == tomap({
+      project     = "infra"
+      environment = "dev"
+      managed_by  = "opentofu"
+    })
+    error_message = "Cluster identity tags should merge caller tags with environment and managed_by."
+  }
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.identity[0].type == "UserAssigned"
+    error_message = "Cluster should use a user-assigned identity so Network Contributor can be granted before cluster creation."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.outbound_ip.role_definition_name == "Network Contributor"
+    error_message = "Cluster identity should be granted Network Contributor on the outbound public IP."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.outbound_ip.scope == azurerm_public_ip.outbound.id && azurerm_role_assignment.outbound_ip.principal_id == azurerm_user_assigned_identity.cluster.principal_id
+    error_message = "Network Contributor should be granted to the cluster identity on the outbound public IP."
+  }
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.identity[0].identity_ids == toset([azurerm_user_assigned_identity.cluster.id])
+    error_message = "Cluster identity should reference the module-owned user-assigned identity."
+  }
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.network_profile[0].load_balancer_profile[0].outbound_ip_address_ids == toset([azurerm_public_ip.outbound.id])
+    error_message = "Load balancer should use the zone-pinned outbound public IP instead of an AKS-managed one."
+  }
+}
+
+run "outbound_ip_zones_override_applied" {
+  command = plan
+
+  variables {
+    outbound_ip_zones = ["1", "2"]
+  }
+
+  assert {
+    condition     = azurerm_public_ip.outbound.zones == toset(["1", "2"])
+    error_message = "Explicit outbound_ip_zones should be applied to the outbound public IP."
+  }
+}
+
+run "rejects_unsupported_outbound_ip_zone" {
+  command = plan
+
+  variables {
+    outbound_ip_zones = ["4"]
+  }
+
+  expect_failures = [var.outbound_ip_zones]
+}
+
+run "rejects_empty_outbound_ip_zones" {
+  command = plan
+
+  variables {
+    outbound_ip_zones = []
+  }
+
+  expect_failures = [var.outbound_ip_zones]
 }

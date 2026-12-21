@@ -1,3 +1,35 @@
+resource "azurerm_public_ip" "outbound" {
+  name                = "pip-${var.name}-outbound"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  allocation_method   = "Static"
+  sku                 = "Standard"
+  zones               = var.outbound_ip_zones
+
+  tags = merge(var.tags, {
+    environment = var.environment
+    managed_by  = "opentofu"
+  })
+}
+
+resource "azurerm_user_assigned_identity" "cluster" {
+  name                = "id-${var.name}"
+  location            = var.location
+  resource_group_name = var.resource_group_name
+
+  tags = merge(var.tags, {
+    environment = var.environment
+    managed_by  = "opentofu"
+  })
+}
+
+resource "azurerm_role_assignment" "outbound_ip" {
+  scope                            = azurerm_public_ip.outbound.id
+  role_definition_name             = "Network Contributor"
+  principal_id                     = azurerm_user_assigned_identity.cluster.principal_id
+  skip_service_principal_aad_check = true
+}
+
 # trivy:ignore:AVD-AZU-0041 API server stays public for dev: clients use dynamic residential IPs and GitHub-hosted runners, and private access or a bastion/VPN is outside the $150/mo dev budget.
 resource "azurerm_kubernetes_cluster" "this" {
   name                              = var.name
@@ -23,7 +55,8 @@ resource "azurerm_kubernetes_cluster" "this" {
   }
 
   identity {
-    type = "SystemAssigned"
+    type         = "UserAssigned"
+    identity_ids = [azurerm_user_assigned_identity.cluster.id]
   }
 
   network_profile {
@@ -32,7 +65,13 @@ resource "azurerm_kubernetes_cluster" "this" {
     network_policy      = "cilium"
     network_data_plane  = "cilium"
     load_balancer_sku   = "standard"
+
+    load_balancer_profile {
+      outbound_ip_address_ids = [azurerm_public_ip.outbound.id]
+    }
   }
+
+  depends_on = [azurerm_role_assignment.outbound_ip]
 
   dynamic "api_server_access_profile" {
     for_each = length(var.api_server_authorized_ip_ranges) > 0 ? [1] : []
