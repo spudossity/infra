@@ -1,0 +1,149 @@
+name: AKS schedule
+
+on:
+  schedule:
+    - cron: '17 13 * * 1-5' # start: 08:17 EST / 09:17 EDT, Mon-Fri
+    - cron: '23 23 * * 1-5' # stop: 18:23 EST / 19:23 EDT, Mon-Fri
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Start, stop, or show status of the dev AKS cluster.
+        type: choice
+        required: true
+        default: status
+        options: [start, stop, status]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: aks-schedule-dev
+  cancel-in-progress: false
+
+jobs:
+  aks-power:
+    runs-on: ubuntu-latest
+    environment: dev
+    timeout-minutes: 45
+    env:
+      AKS_RESOURCE_GROUP: ${{ vars.AKS_RESOURCE_GROUP || 'rg-infra-dev' }}
+      AKS_CLUSTER_NAME: ${{ vars.AKS_CLUSTER_NAME || 'aks-infra-dev' }}
+    steps:
+      - name: Resolve action
+        id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_ACTION: ${{ inputs.action }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "schedule" ]]; then
+            case "$SCHEDULE" in
+              '17 13 * * 1-5') action=start ;;
+              '23 23 * * 1-5') action=stop ;;
+              *) echo "::error::Unknown schedule '$SCHEDULE'"; exit 1 ;;
+            esac
+          else
+            action="$INPUT_ACTION"
+          fi
+          case "$action" in
+            start|stop|status) ;;
+            *) echo "::error::Invalid action '$action'"; exit 1 ;;
+          esac
+          echo "Resolved action=$action (event=$EVENT_NAME) target=$AKS_RESOURCE_GROUP/$AKS_CLUSTER_NAME"
+          echo "action=$action" >> "$GITHUB_OUTPUT"
+
+      - name: Azure login (OIDC)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Start, stop, or show status (idempotent)
+        env:
+          ACTION: ${{ steps.resolve.outputs.action }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          target="$AKS_RESOURCE_GROUP/$AKS_CLUSTER_NAME"
+          err=$(mktemp)
+
+          query_state() {
+            az aks show -g "$AKS_RESOURCE_GROUP" -n "$AKS_CLUSTER_NAME" \
+              --query '{power:powerState.code,provisioning:provisioningState}' -o json 2>"$err"
+          }
+
+          if ! state=$(query_state); then
+            if grep -qE 'ResourceNotFound|ResourceGroupNotFound' "$err"; then
+              if [[ "$EVENT_NAME" == "schedule" ]]; then
+                echo "::notice::Cluster $target not found; skipping scheduled $ACTION."
+                {
+                  echo "### AKS schedule"
+                  echo "- Target: \`$target\`"
+                  echo "- Requested: \`$ACTION\` (schedule)"
+                  echo "- Result: skipped, cluster not found"
+                } >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+              echo "::error::Cluster $target not found. Check vars.AKS_RESOURCE_GROUP / vars.AKS_CLUSTER_NAME on environment dev."
+              exit 1
+            fi
+            cat "$err" >&2
+            echo "::error::az aks show failed for $target."
+            exit 1
+          fi
+
+          power=$(jq -r '.power // "unknown"' <<< "$state")
+          prov=$(jq -r '.provisioning // "unknown"' <<< "$state")
+          echo "Current: powerState=$power provisioningState=$prov requested=$ACTION"
+
+          summary() {
+            {
+              echo "### AKS schedule"
+              echo "- Target: \`$target\`"
+              echo "- Requested: \`$ACTION\` ($EVENT_NAME)"
+              echo "- Result: $1"
+              echo "- powerState: \`$power\`"
+              echo "- provisioningState: \`$prov\`"
+            } >> "$GITHUB_STEP_SUMMARY"
+          }
+
+          if [[ "$ACTION" == "status" ]]; then
+            summary "status only"
+            exit 0
+          fi
+
+          if [[ "$prov" != "Succeeded" ]]; then
+            echo "::error::Cluster $target provisioningState is '$prov'; not issuing $ACTION during an in-progress operation."
+            summary "failed, cluster busy (provisioningState \`$prov\`)"
+            exit 1
+          fi
+
+          case "$ACTION:$power" in
+            start:Running|stop:Stopped)
+              echo "::notice::Cluster $target already $power; nothing to do."
+              summary "no-op (already \`$power\`)"
+              exit 0 ;;
+            start:Stopped|stop:Running) ;;
+            *)
+              echo "::error::Unexpected powerState '$power' for $target; not issuing $ACTION."
+              summary "failed, unexpected powerState"
+              exit 1 ;;
+          esac
+
+          if ! az aks "$ACTION" -g "$AKS_RESOURCE_GROUP" -n "$AKS_CLUSTER_NAME"; then
+            echo "::error::az aks $ACTION failed for $target. If this is a start soon after a stop, wait 15-30 minutes and retry."
+            summary "failed, az aks $ACTION returned an error"
+            exit 1
+          fi
+
+          if state=$(query_state); then
+            power=$(jq -r '.power // "unknown"' <<< "$state")
+            prov=$(jq -r '.provisioning // "unknown"' <<< "$state")
+          else
+            power=unknown
+            prov=unknown
+          fi
+          summary "done"
