@@ -41,7 +41,12 @@ resource "azurerm_kubernetes_cluster" "this" {
   oidc_issuer_enabled               = true
   workload_identity_enabled         = true
   role_based_access_control_enabled = true
-  local_account_disabled            = false
+  local_account_disabled            = true
+
+  azure_active_directory_role_based_access_control {
+    tenant_id          = data.azurerm_client_config.current.tenant_id
+    azure_rbac_enabled = true
+  }
 
   default_node_pool {
     name                         = "system"
@@ -71,7 +76,10 @@ resource "azurerm_kubernetes_cluster" "this" {
     }
   }
 
-  depends_on = [azurerm_role_assignment.outbound_ip]
+  depends_on = [
+    azurerm_role_assignment.outbound_ip,
+    azurerm_role_assignment.rbac_cluster_admin,
+  ]
 
   dynamic "api_server_access_profile" {
     for_each = length(var.api_server_authorized_ip_ranges) > 0 ? [1] : []
@@ -93,4 +101,18 @@ resource "azurerm_role_assignment" "acr_pull" {
   role_definition_name             = "AcrPull"
   principal_id                     = join("", azurerm_kubernetes_cluster.this.kubelet_identity[*].object_id)
   skip_service_principal_aad_check = true
+}
+
+data "azurerm_client_config" "current" {}
+
+data "azurerm_resource_group" "this" {
+  name = var.resource_group_name
+}
+
+resource "azurerm_role_assignment" "rbac_cluster_admin" {
+  for_each = var.rbac_cluster_admin_principal_ids
+
+  scope                = data.azurerm_resource_group.this.id
+  role_definition_name = "Azure Kubernetes Service RBAC Cluster Admin"
+  principal_id         = each.value
 }
