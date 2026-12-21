@@ -1,0 +1,37 @@
+name: Deploy shared
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'live/shared/**'
+      - 'live/_envcommon/**'
+      - 'modules/**'
+      - 'root.hcl'
+      - '.github/workflows/deploy-shared.yml'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Terragrunt action to run.
+        type: choice
+        options: [plan, apply, destroy]
+        default: plan
+      unit:
+        description: Relative unit path inside live/shared (required when action is destroy).
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    uses: spudossity/actions/.github/workflows/tofu-deploy.yml@7f802a73f41cd885b523bccf76b9f9bc3497e174 # v0.3.0
+    with:
+      environment: shared
+      working-directory: live/shared
+      action: ${{ github.event_name == 'workflow_dispatch' && inputs.action || 'plan' }}
+      unit: ${{ github.event_name == 'workflow_dispatch' && inputs.unit || '' }}
+    secrets: inherit

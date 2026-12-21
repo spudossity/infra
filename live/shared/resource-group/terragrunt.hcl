@@ -3,5 +3,5 @@ include "root" {
 }
 
 include "envcommon" {
-  path = find_in_parent_folders("_envcommon/container-registry.hcl")
+  path = find_in_parent_folders("_envcommon/resource-group.hcl")
 }

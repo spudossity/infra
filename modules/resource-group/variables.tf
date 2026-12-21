@@ -19,12 +19,12 @@ variable "location" {
 }
 
 variable "environment" {
-  description = "Deployment environment. One of dev, staging, prod."
+  description = "Deployment environment. One of shared, dev, staging, prod."
   type        = string
 
   validation {
-    condition     = contains(["dev", "staging", "prod"], var.environment)
-    error_message = "Environment must be one of dev, staging, prod."
+    condition     = contains(["shared", "dev", "staging", "prod"], var.environment)
+    error_message = "Environment must be one of shared, dev, staging, prod."
   }
 }
 

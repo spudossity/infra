@@ -48,6 +48,31 @@ run "valid_dev_input" {
   }
 }
 
+run "valid_shared_environment" {
+  command = plan
+
+  variables {
+    name                = "crspudossity"
+    resource_group_name = "rg-infra-shared"
+    environment         = "shared"
+  }
+
+  assert {
+    condition     = azurerm_container_registry.this.name == "crspudossity"
+    error_message = "Unexpected registry name."
+  }
+
+  assert {
+    condition     = azurerm_container_registry.this.sku == "Basic"
+    error_message = "SKU should default to Basic."
+  }
+
+  assert {
+    condition     = azurerm_container_registry.this.tags["environment"] == "shared"
+    error_message = "shared should be an accepted environment."
+  }
+}
+
 run "valid_staging_standard_sku" {
   command = plan
 
