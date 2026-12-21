@@ -1,4 +1,10 @@
-mock_provider "azurerm" {}
+mock_provider "azurerm" {
+  mock_resource "azurerm_container_registry" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-infra-dev/providers/Microsoft.ContainerRegistry/registries/crspudossitydev"
+    }
+  }
+}
 
 variables {
   name                = "crspudossitydev"
@@ -107,6 +113,56 @@ run "valid_prod_premium_sku" {
     condition     = azurerm_container_registry.this.public_network_access_enabled == false
     error_message = "Public network access should be configurable."
   }
+}
+
+run "no_data_importer_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(azurerm_role_assignment.data_importer) == 0
+    error_message = "No data importer role assignments should be created by default."
+  }
+}
+
+run "data_importer_role_assignments" {
+  command = plan
+
+  variables {
+    data_importer_principal_ids = [
+      "6da55fee-1abe-4822-9bcf-49de0a04d251",
+      "22222222-2222-2222-2222-222222222222",
+    ]
+  }
+
+  assert {
+    condition     = length(azurerm_role_assignment.data_importer) == 2
+    error_message = "One data importer role assignment should be created per principal."
+  }
+
+  assert {
+    condition     = toset(keys(azurerm_role_assignment.data_importer)) == toset(var.data_importer_principal_ids)
+    error_message = "Role assignments should be keyed by principal ID."
+  }
+
+  assert {
+    condition = alltrue([
+      for id, ra in azurerm_role_assignment.data_importer :
+      ra.role_definition_name == "Container Registry Data Importer and Data Reader" &&
+      ra.principal_id == id &&
+      ra.scope == azurerm_container_registry.this.id
+    ])
+    error_message = "Each assignment should grant Container Registry Data Importer and Data Reader to its principal on the registry."
+  }
+}
+
+run "rejects_non_uuid_data_importer_principal_id" {
+  command = plan
+
+  variables {
+    data_importer_principal_ids = ["not-a-uuid"]
+  }
+
+  expect_failures = [var.data_importer_principal_ids]
 }
 
 run "rejects_short_name" {

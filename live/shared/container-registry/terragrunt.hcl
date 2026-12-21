@@ -27,5 +27,7 @@ inputs = {
   environment         = local.env.locals.environment
   sku                 = local.env.locals.acr_sku
   admin_enabled       = false
-  tags                = local.env.locals.default_tags
+
+  data_importer_principal_ids = ["6da55fee-1abe-4822-9bcf-49de0a04d251"]
+  tags                        = local.env.locals.default_tags
 }

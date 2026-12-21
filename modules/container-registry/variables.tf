@@ -61,6 +61,17 @@ variable "public_network_access_enabled" {
   default     = true
 }
 
+variable "data_importer_principal_ids" {
+  description = "Object IDs of principals granted Container Registry Data Importer and Data Reader on the registry."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for id in var.data_importer_principal_ids : can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", id))])
+    error_message = "data_importer_principal_ids must contain only principal object IDs in UUID format."
+  }
+}
+
 variable "tags" {
   description = "Additional tags merged onto the container registry."
   type        = map(string)
