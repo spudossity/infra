@@ -12,3 +12,12 @@ resource "azurerm_container_registry" "this" {
     managed_by  = "opentofu"
   })
 }
+
+resource "azurerm_role_assignment" "data_importer" {
+  for_each = toset(var.data_importer_principal_ids)
+
+  scope                            = azurerm_container_registry.this.id
+  role_definition_name             = "Container Registry Data Importer and Data Reader"
+  principal_id                     = each.value
+  skip_service_principal_aad_check = true
+}
