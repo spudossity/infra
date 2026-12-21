@@ -8,8 +8,13 @@ on:
       action:
         description: Terragrunt action to run.
         type: choice
-        options: [plan, apply]
+        options: [plan, apply, destroy]
         default: plan
+      unit:
+        description: Relative unit path inside live/dev (required when action is destroy, e.g. container-registry).
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -17,9 +22,10 @@ permissions:
 
 jobs:
   deploy:
-    uses: spudossity/actions/.github/workflows/tofu-deploy.yml@d1b9529014d558d9f873337b27583ed94d2aabe7 # v0.1.0
+    uses: spudossity/actions/.github/workflows/tofu-deploy.yml@7f802a73f41cd885b523bccf76b9f9bc3497e174 # v0.3.0
     with:
       environment: dev
       working-directory: live/dev
       action: ${{ github.event_name == 'workflow_dispatch' && inputs.action || 'plan' }}
+      unit: ${{ github.event_name == 'workflow_dispatch' && inputs.unit || '' }}
     secrets: inherit
