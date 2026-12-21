@@ -32,11 +32,37 @@ run "valid_dev_input" {
   }
 }
 
-run "rejects_non_dev_environment" {
+run "valid_staging_environment" {
+  command = plan
+
+  variables {
+    environment = "staging"
+  }
+
+  assert {
+    condition     = azurerm_resource_group.this.tags["environment"] == "staging"
+    error_message = "staging should be an accepted environment."
+  }
+}
+
+run "valid_prod_environment" {
   command = plan
 
   variables {
     environment = "prod"
+  }
+
+  assert {
+    condition     = azurerm_resource_group.this.tags["environment"] == "prod"
+    error_message = "prod should be an accepted environment."
+  }
+}
+
+run "rejects_invalid_environment" {
+  command = plan
+
+  variables {
+    environment = "sandbox"
   }
 
   expect_failures = [var.environment]
