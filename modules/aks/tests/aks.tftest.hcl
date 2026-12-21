@@ -109,6 +109,11 @@ run "acr_pull_with_acr_id" {
     condition     = azurerm_role_assignment.acr_pull[0].role_definition_name == "AcrPull" && azurerm_role_assignment.acr_pull[0].scope == var.acr_id
     error_message = "Role assignment should grant AcrPull on the given registry."
   }
+
+  assert {
+    condition     = azurerm_role_assignment.acr_pull[0].principal_id == join("", azurerm_kubernetes_cluster.this.kubelet_identity[*].object_id)
+    error_message = "AcrPull should be granted to the kubelet identity."
+  }
 }
 
 run "authorized_ip_ranges_applied" {

@@ -50,9 +50,8 @@ resource "azurerm_kubernetes_cluster" "this" {
 resource "azurerm_role_assignment" "acr_pull" {
   count = var.acr_id != null ? 1 : 0
 
-  scope                = var.acr_id
-  role_definition_name = "AcrPull"
-  # mock_provider leaves the computed kubelet_identity block empty; the zero GUID fallback only applies then.
-  principal_id                     = one(concat(azurerm_kubernetes_cluster.this.kubelet_identity[*].object_id, ["00000000-0000-0000-0000-000000000000"]))
+  scope                            = var.acr_id
+  role_definition_name             = "AcrPull"
+  principal_id                     = join("", azurerm_kubernetes_cluster.this.kubelet_identity[*].object_id)
   skip_service_principal_aad_check = true
 }

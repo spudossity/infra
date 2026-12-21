@@ -15,7 +15,7 @@ output "oidc_issuer_url" {
 
 output "kubelet_identity_object_id" {
   description = "Object ID of the kubelet managed identity."
-  value       = one(azurerm_kubernetes_cluster.this.kubelet_identity[*].object_id)
+  value       = join("", azurerm_kubernetes_cluster.this.kubelet_identity[*].object_id)
 }
 
 output "node_resource_group" {
