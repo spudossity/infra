@@ -31,7 +31,7 @@ inputs = {
   location                  = dependency.resource_group.outputs.location
   environment               = local.env.locals.environment
   oidc_issuer_url           = "https://token.actions.githubusercontent.com"
-  federated_subject         = "repo:spudossity/agent-framework:environment:${local.env.locals.environment}"
+  federated_subject         = "repo:spudossity@370419483/agent-framework@1507085864:environment:${local.env.locals.environment}"
   federated_credential_name = "github-actions-agent-framework-${local.env.locals.environment}"
   tags                      = local.env.locals.default_tags
 
