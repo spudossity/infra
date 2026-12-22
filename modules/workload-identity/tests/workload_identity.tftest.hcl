@@ -135,3 +135,73 @@ run "rejects_blank_location" {
   variables { location = "  " }
   expect_failures = [var.location]
 }
+
+run "binds_explicit_federated_subject" {
+  command = plan
+
+  variables {
+    name                      = "id-agent-framework-dev"
+    oidc_issuer_url           = "https://token.actions.githubusercontent.com"
+    federated_subject         = "repo:spudossity/agent-framework:environment:dev"
+    federated_credential_name = "github-actions-agent-framework-dev"
+    service_account_namespace = null
+    service_account_name      = null
+    role_assignments = {
+      container_registry = {
+        scope                = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-infra-shared/providers/Microsoft.ContainerRegistry/registries/crspudossity"
+        role_definition_name = "AcrPush"
+      }
+    }
+  }
+
+  assert {
+    condition     = azurerm_federated_identity_credential.this.subject == "repo:spudossity/agent-framework:environment:dev"
+    error_message = "Federated credential subject should be the explicit federated_subject."
+  }
+
+  assert {
+    condition     = azurerm_federated_identity_credential.this.issuer == "https://token.actions.githubusercontent.com"
+    error_message = "Federated credential issuer should be the GitHub Actions OIDC issuer."
+  }
+
+  assert {
+    condition     = azurerm_federated_identity_credential.this.audience == tolist(["api://AzureADTokenExchange"])
+    error_message = "Federated credential audience should be api://AzureADTokenExchange."
+  }
+
+  assert {
+    condition = (
+      length(azurerm_role_assignment.this) == 1 &&
+      azurerm_role_assignment.this["container_registry"].role_definition_name == "AcrPush" &&
+      endswith(azurerm_role_assignment.this["container_registry"].scope, "/registries/crspudossity")
+    )
+    error_message = "Only AcrPush on crspudossity should be granted."
+  }
+}
+
+run "rejects_missing_subject_and_service_account" {
+  command = plan
+  variables {
+    service_account_namespace = null
+    service_account_name      = null
+  }
+  expect_failures = [var.federated_subject]
+}
+
+run "rejects_subject_combined_with_service_account" {
+  command = plan
+  variables {
+    federated_subject = "repo:spudossity/agent-framework:environment:dev"
+  }
+  expect_failures = [var.federated_subject]
+}
+
+run "rejects_blank_federated_subject" {
+  command = plan
+  variables {
+    federated_subject         = "  "
+    service_account_namespace = null
+    service_account_name      = null
+  }
+  expect_failures = [var.federated_subject]
+}
