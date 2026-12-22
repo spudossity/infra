@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.4.0](https://github.com/spudossity/infra/compare/v0.3.0...v0.4.0) (2026-12-22)
+
+
+### Features
+
+* add live/shared stack and single shared ACR crspudossity ([#11](https://github.com/spudossity/infra/issues/11)) ([5ea8521](https://github.com/spudossity/infra/commit/5ea852195f9901f95ab6a8d772709991a19423fa))
+* **aks:** add AKS module and live/dev/aks unit ([#28](https://github.com/spudossity/infra/issues/28)) ([b435aa3](https://github.com/spudossity/infra/commit/b435aa3ada9487b4c617786f60c19929166e43a8))
+* **aks:** enforce Entra RBAC and disable local accounts ([#40](https://github.com/spudossity/infra/issues/40)) ([97bc7e0](https://github.com/spudossity/infra/commit/97bc7e0789145b664a45062ffd18968baf9d4237)), refs [#38](https://github.com/spudossity/infra/issues/38)
+* **container-registry:** add data importer RBAC input ([#37](https://github.com/spudossity/infra/issues/37)) ([1a2c9dd](https://github.com/spudossity/infra/commit/1a2c9dd29ee54d944c3039039107cd71e8712a60)), refs [#33](https://github.com/spudossity/infra/issues/33)
+* enable single-unit destroy in deploy-dev workflow ([#13](https://github.com/spudossity/infra/issues/13)) ([82f592b](https://github.com/spudossity/infra/commit/82f592bb0b9a5591395edc5ea4012a73287fe164))
+* **key-vault:** add shared/dev Key Vaults and ESO workload identities ([#43](https://github.com/spudossity/infra/issues/43)) ([1729b2e](https://github.com/spudossity/infra/commit/1729b2e1fe5604665ed405ea34dfe72ac88f3907)), refs [#42](https://github.com/spudossity/infra/issues/42)
+* resolve per-env state backend from env.hcl ([#23](https://github.com/spudossity/infra/issues/23)) ([444686d](https://github.com/spudossity/infra/commit/444686d75712f39f73b3c4c488be6399e55524c5))
+* scale dev AKS to 3x Standard_D2s_v5 with 110 max pods ([#32](https://github.com/spudossity/infra/issues/32)) ([aa08f7e](https://github.com/spudossity/infra/commit/aa08f7ee318336b0659391ee3bf065816a5e3c99))
+* **workload-identity:** add agent-framework GitHub OIDC identity with AcrPush ([#49](https://github.com/spudossity/infra/issues/49)) ([#50](https://github.com/spudossity/infra/issues/50)) ([d5e2c05](https://github.com/spudossity/infra/commit/d5e2c05398a7b28a8ae1656a75a13d19d4b245ee))
+* **workload-identity:** add Renovate identity with AcrPull on crspudossity ([#48](https://github.com/spudossity/infra/issues/48)) ([4ba0125](https://github.com/spudossity/infra/commit/4ba01250e45c4d33f877d55472b3965cd4d2da23)), refs [#47](https://github.com/spudossity/infra/issues/47)
+
+
+### Bug Fixes
+
+* **agent-framework-identity:** include org/repo IDs in GitHub OIDC federated_subject ([#55](https://github.com/spudossity/infra/issues/55)) ([7aad446](https://github.com/spudossity/infra/commit/7aad446f374b8e20633b6008c97438a0259bd7a3)), refs [#54](https://github.com/spudossity/infra/issues/54)
+* **aks:** pin AKS outbound public IP to explicit zones ([#30](https://github.com/spudossity/infra/issues/30)) ([a6c491c](https://github.com/spudossity/infra/commit/a6c491cfc3b67a3bda4cf627ac3a20a9f12cade1))
+* **ci:** pass explicit Azure OIDC secrets instead of secrets: inherit ([#21](https://github.com/spudossity/infra/issues/21)) ([4185618](https://github.com/spudossity/infra/commit/418561802bebfa23541a0331eb96ea796180a299))
+* **key-vault:** stop forcing role assignment principal type ([#45](https://github.com/spudossity/infra/issues/45)) ([350fc97](https://github.com/spudossity/infra/commit/350fc9752ea8ab0807f1e4981b586b3a875f3b14)), refs [#44](https://github.com/spudossity/infra/issues/44)
+
 ## [0.3.0](https://github.com/spudossity/infra/compare/v0.2.0...v0.3.0) (2026-12-21)
 
 
