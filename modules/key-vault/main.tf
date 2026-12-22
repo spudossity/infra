@@ -26,17 +26,15 @@ resource "azurerm_key_vault" "this" {
 resource "azurerm_role_assignment" "secrets_officer" {
   for_each = toset(var.secrets_officer_principal_ids)
 
-  scope                            = azurerm_key_vault.this.id
-  role_definition_name             = "Key Vault Secrets Officer"
-  principal_id                     = each.value
-  skip_service_principal_aad_check = true
+  scope                = azurerm_key_vault.this.id
+  role_definition_name = "Key Vault Secrets Officer"
+  principal_id         = each.value
 }
 
 resource "azurerm_role_assignment" "secrets_user" {
   for_each = toset(var.secrets_user_principal_ids)
 
-  scope                            = azurerm_key_vault.this.id
-  role_definition_name             = "Key Vault Secrets User"
-  principal_id                     = each.value
-  skip_service_principal_aad_check = true
+  scope                = azurerm_key_vault.this.id
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = each.value
 }

@@ -160,6 +160,14 @@ run "role_assignments" {
     ])
     error_message = "Each user assignment should grant Key Vault Secrets User on the vault."
   }
+
+  assert {
+    condition = alltrue([
+      for ra in concat(values(azurerm_role_assignment.secrets_officer), values(azurerm_role_assignment.secrets_user)) :
+      coalesce(ra.skip_service_principal_aad_check, false) == false
+    ])
+    error_message = "Role assignments must not force principalType to ServicePrincipal; officer principals can be Users."
+  }
 }
 
 run "rejects_short_name" {
