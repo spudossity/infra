@@ -57,6 +57,12 @@ resource "azurerm_kubernetes_cluster" "this" {
     os_disk_size_gb              = var.os_disk_size_gb
     only_critical_addons_enabled = false
     temporary_name_for_rotation  = "systemtmp"
+
+    upgrade_settings {
+      drain_timeout_in_minutes      = 0
+      max_surge                     = "10%"
+      node_soak_duration_in_minutes = 0
+    }
   }
 
   identity {
