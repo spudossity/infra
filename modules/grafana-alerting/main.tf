@@ -201,9 +201,9 @@ resource "grafana_rule_group" "this" {
 
 resource "grafana_contact_point" "lead_engineer_webhook" {
   name = "lead-engineer-webhook"
+  uid  = "lead_engineer_webhook"
 
   webhook {
-    uid                       = "lead_engineer_webhook"
     url                       = data.azurerm_key_vault_secret.webhook_url.value
     http_method               = "POST"
     authorization_scheme      = "Bearer"
