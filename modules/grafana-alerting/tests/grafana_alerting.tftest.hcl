@@ -43,7 +43,7 @@ run "defaults" {
   assert {
     condition = alltrue([
       for g in grafana_rule_group.this : alltrue([
-        for r in g.rule : contains(["grafanacloud-prom", "grafanacloud-logs", "__expr__"], r.data[0].datasource_uid) && r.data[1].datasource_uid == "__expr__"
+        for r in g.rule : contains(["grafanacloud-prom", "grafanacloud-logs"], r.data[0].datasource_uid) && r.data[1].datasource_uid == "__expr__"
       ])
     ])
     error_message = "Queries should use the Grafana Cloud datasource UIDs."
@@ -57,6 +57,11 @@ run "defaults" {
   assert {
     condition     = one(grafana_notification_policy.this.policy).contact_point == "lead-engineer-webhook" && one(one(grafana_notification_policy.this.policy).matcher).value == "lead-engineer"
     error_message = "The notify=lead-engineer route should go to the webhook contact point."
+  }
+
+  assert {
+    condition     = grafana_notification_policy.this.contact_point == "lead-engineer-webhook"
+    error_message = "Unrouted alerts should fall back to the webhook contact point."
   }
 }
 

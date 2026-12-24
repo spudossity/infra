@@ -35,9 +35,3 @@ variable "rules_paused" {
   type        = bool
   default     = true
 }
-
-variable "root_contact_point" {
-  description = "Receiver for alerts that match no route. Grafana Cloud's default contact point; it must exist in the stack."
-  type        = string
-  default     = "grafana-default-email"
-}

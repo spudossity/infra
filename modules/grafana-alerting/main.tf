@@ -220,7 +220,7 @@ resource "grafana_contact_point" "lead_engineer_webhook" {
 
 # Singleton: this replaces the stack's whole notification policy tree.
 resource "grafana_notification_policy" "this" {
-  contact_point = var.root_contact_point
+  contact_point = grafana_contact_point.lead_engineer_webhook.name
   group_by      = ["grafana_folder", "alertname"]
 
   policy {
