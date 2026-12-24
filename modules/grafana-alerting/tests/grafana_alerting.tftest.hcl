@@ -35,10 +35,19 @@ run "defaults" {
   assert {
     condition = alltrue([
       for g in grafana_rule_group.this : alltrue([
-        for r in g.rule : r.is_paused == true && r.labels["notify"] == "lead-engineer" && r.no_data_state == "OK" && r.exec_err_state == "OK"
+        for r in g.rule : r.is_paused == true && r.labels["notify"] == "lead-engineer" && r.no_data_state == "OK" && r.exec_err_state == "Error"
       ])
     ])
-    error_message = "Every rule should be paused, routed to lead-engineer, and OK on no data or error."
+    error_message = "Every rule should be paused, routed to lead-engineer, OK on no data, and Error on a failed evaluation."
+  }
+
+  assert {
+    condition = alltrue([
+      for g in grafana_rule_group.this : alltrue([
+        for r in g.rule : r.data[0].datasource_uid != "grafanacloud-prom" || jsonencode(jsondecode(r.data[0].model).instant) == "true"
+      ])
+    ])
+    error_message = "Prometheus queries must set instant as a boolean true, not a string."
   }
 
   assert {
