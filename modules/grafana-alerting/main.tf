@@ -2,13 +2,6 @@
 # (live/_envcommon/grafana-cloud.hcl, same pattern as root.hcl for azurerm).
 # tflint only scans the module dir, so it cannot see that reference.
 # tflint-ignore: terraform_unused_declarations
-data "azurerm_key_vault_secret" "grafana_cloud_url" {
-  name         = "grafana-cloud-url"
-  key_vault_id = var.dev_key_vault_id
-}
-
-# Consumed by the generated grafana provider; see above.
-# tflint-ignore: terraform_unused_declarations
 data "azurerm_key_vault_secret" "grafana_cloud_sa_token" {
   name         = "grafana-cloud-sa-token"
   key_vault_id = var.dev_key_vault_id
