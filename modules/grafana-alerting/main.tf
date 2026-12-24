@@ -150,7 +150,7 @@ resource "grafana_rule_group" "this" {
       condition      = "C"
       for            = rule.value.for
       no_data_state  = "OK"
-      exec_err_state = "OK"
+      exec_err_state = "Error"
       is_paused      = var.rules_paused
 
       labels = {
@@ -172,9 +172,13 @@ resource "grafana_rule_group" "this" {
           to   = 0
         }
 
+        # Each branch pairs one typed attribute with {}. A ternary between
+        # { instant = true } and { queryType = "instant" } would unify to
+        # map(string) and encode instant as the string "true".
         model = jsonencode(merge(
           { refId = "A", expr = rule.value.expr },
-          rule.value.datasource == "prometheus" ? { instant = true } : { queryType = "instant" },
+          rule.value.datasource == "prometheus" ? { instant = true } : {},
+          rule.value.datasource == "prometheus" ? {} : { queryType = "instant" },
         ))
       }
 
@@ -221,7 +225,7 @@ resource "grafana_notification_policy" "this" {
     group_by        = ["alertname", "constraint_kind", "constraint_name", "namespace", "name"]
     group_wait      = "2m"
     group_interval  = "10m"
-    repeat_interval = "24h"
+    repeat_interval = "1d"
 
     matcher {
       label = "notify"
