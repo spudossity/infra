@@ -9,7 +9,8 @@ mock_provider "azurerm" {
 mock_provider "grafana" {}
 
 variables {
-  dev_key_vault_id    = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-infra-dev/providers/Microsoft.KeyVault/vaults/kv-spudossity-dev"
+  grafana_cloud_url   = "https://example.grafana.net"
+  dev_key_vault_id   = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-infra-dev/providers/Microsoft.KeyVault/vaults/kv-spudossity-dev"
   shared_key_vault_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-infra-shared/providers/Microsoft.KeyVault/vaults/kv-spudossity-shared"
 }
 

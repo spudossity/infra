@@ -2,13 +2,13 @@ locals {
   env = read_terragrunt_config(find_in_parent_folders("env.hcl"))
 }
 
-# Provider auth comes from Key Vault via data sources in the module; no secret is stored in git.
+# The stack URL is a plain input; the token comes from Key Vault via a data source in the module. No secret is stored in git.
 generate "grafana_provider" {
   path      = "provider_grafana.tf"
   if_exists = "overwrite_terragrunt"
   contents  = <<EOF
 provider "grafana" {
-  url  = data.azurerm_key_vault_secret.grafana_cloud_url.value
+  url  = var.grafana_cloud_url
   auth = data.azurerm_key_vault_secret.grafana_cloud_sa_token.value
 }
 EOF
@@ -37,6 +37,7 @@ dependency "shared_key_vault" {
 }
 
 inputs = {
+  grafana_cloud_url   = "https://spudoss.grafana.net"
   dev_key_vault_id    = dependency.key_vault.outputs.id
   shared_key_vault_id = dependency.shared_key_vault.outputs.id
 }

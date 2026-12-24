@@ -1,5 +1,18 @@
+# Consumed by the grafana provider block that Terragrunt generates
+# (live/_envcommon/grafana-cloud.hcl); tflint only scans the module dir.
+# tflint-ignore: terraform_unused_declarations
+variable "grafana_cloud_url" {
+  description = "Grafana Cloud stack URL (the grafana provider url). Not a secret."
+  type        = string
+
+  validation {
+    condition     = can(regex("^https://", var.grafana_cloud_url))
+    error_message = "grafana_cloud_url must be an https:// URL."
+  }
+}
+
 variable "dev_key_vault_id" {
-  description = "Resource ID of the Key Vault holding grafana-cloud-url and grafana-cloud-sa-token (the grafana provider auth)."
+  description = "Resource ID of the Key Vault holding grafana-cloud-sa-token (the grafana provider auth)."
   type        = string
 
   validation {
