@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.0](https://github.com/spudossity/infra/compare/v0.4.0...v0.5.0) (2026-12-24)
+
+
+### Features
+
+* **grafana-cloud:** alerting as code, rules paused ([#71](https://github.com/spudossity/infra/issues/71)) ([721cc89](https://github.com/spudossity/infra/commit/721cc89009358e83f92599b385554bf5d9c2545b))
+* **grafana-cloud:** unpause Cloud alert rules (cutover step 1) ([#75](https://github.com/spudossity/infra/issues/75)) ([8b0b8e0](https://github.com/spudossity/infra/commit/8b0b8e03043670de10b9fd0a870e71f6eece41ed))
+
+
+### Bug Fixes
+
+* **aks:** pin default_node_pool upgrade_settings to live values ([#62](https://github.com/spudossity/infra/issues/62)) ([06cbddb](https://github.com/spudossity/infra/commit/06cbddb1b053b94373b5ec3e39375fb461a45f91))
+* **dev:** grant deploy identity Key Vault Secrets User on kv-spudossity-dev ([#59](https://github.com/spudossity/infra/issues/59)) ([837b4a0](https://github.com/spudossity/infra/commit/837b4a0212316085cac6482c3fbc9b5aa16269e9)), refs [#58](https://github.com/spudossity/infra/issues/58)
+* **grafana-cloud:** pass stack URL as input and grant dev deploy identity read on shared KV ([#73](https://github.com/spudossity/infra/issues/73)) ([0723255](https://github.com/spudossity/infra/commit/0723255be15bcf0c7a938f82152d43a1a336815d))
+
 ## [0.4.0](https://github.com/spudossity/infra/compare/v0.3.0...v0.4.0) (2026-12-22)
 
 
