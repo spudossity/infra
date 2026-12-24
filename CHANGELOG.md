@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/spudossity/infra/compare/v0.5.0...v0.5.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **grafana-alerting:** send instant as a boolean and surface eval errors ([#78](https://github.com/spudossity/infra/issues/78)) ([85be8f4](https://github.com/spudossity/infra/commit/85be8f4e65020135400b13b0bc2d33ba592e1e53)), refs [#77](https://github.com/spudossity/infra/issues/77)
+
 ## [0.5.0](https://github.com/spudossity/infra/compare/v0.4.0...v0.5.0) (2026-12-24)
 
 
