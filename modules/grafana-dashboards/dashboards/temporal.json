@@ -80,7 +80,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(increase(workflow_success_total{job=\"temporal\",namespace!=\"temporal_system\"}[1h])) or vector(0)",
+          "expr": "(sum(increase(temporal_workflow_completed_total[1h])) or vector(0)) + (sum(temporal_workflow_completed_total unless temporal_workflow_completed_total offset 1h) or vector(0))",
           "instant": true
         }
       ],
@@ -171,12 +171,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(workflow_success_total{job=\"temporal\",namespace!=\"temporal_system\"}[5m]))",
+          "expr": "sum(rate(temporal_workflow_completed_total[5m]))",
           "legendFormat": "completed"
         },
         {
           "refId": "B",
-          "expr": "sum(rate(workflow_failed_total{job=\"temporal\"}[5m]))",
+          "expr": "sum(rate(temporal_workflow_failed_total[5m]))",
           "legendFormat": "failed"
         },
         {

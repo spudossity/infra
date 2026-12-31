@@ -116,7 +116,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "count(k8s_pod_phase == 1) or vector(0)",
+          "expr": "sum(k8s_pod_phase == bool 1)",
           "instant": true
         }
       ],
@@ -146,7 +146,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "count(k8s_pod_phase == 4) or vector(0)",
+          "expr": "sum(k8s_pod_phase == bool 4)",
           "instant": true
         }
       ],
