@@ -66,7 +66,7 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "Workflows started (1h)",
+      "title": "Workflows completed (1h)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -80,7 +80,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(increase(service_requests_total{job=\"temporal\",service_name=\"frontend\",operation=\"StartWorkflowExecution\",namespace!=\"temporal_system\"}[1h])) or vector(0)",
+          "expr": "sum(increase(workflow_success_total{job=\"temporal\",namespace!=\"temporal_system\"}[1h])) or vector(0)",
           "instant": true
         }
       ],
@@ -156,7 +156,8 @@
     {
       "id": 5,
       "type": "timeseries",
-      "title": "Workflow start and completion rates",
+      "title": "Workflow completion rates",
+      "description": "Started workflows are not shown: no confirmed server metric counts schedule-driven starts (Temporal Schedules never call StartWorkflowExecution on the frontend).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -170,21 +171,16 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(service_requests_total{job=\"temporal\",service_name=\"frontend\",operation=\"StartWorkflowExecution\",namespace!=\"temporal_system\"}[5m]))",
-          "legendFormat": "started"
+          "expr": "sum(rate(workflow_success_total{job=\"temporal\",namespace!=\"temporal_system\"}[5m]))",
+          "legendFormat": "completed"
         },
         {
           "refId": "B",
-          "expr": "sum(rate(workflow_success_total{job=\"temporal\"}[5m]))",
-          "legendFormat": "succeeded"
-        },
-        {
-          "refId": "C",
           "expr": "sum(rate(workflow_failed_total{job=\"temporal\"}[5m]))",
           "legendFormat": "failed"
         },
         {
-          "refId": "D",
+          "refId": "C",
           "expr": "sum(rate(workflow_timeout_total{job=\"temporal\"}[5m]))",
           "legendFormat": "timed out"
         }
