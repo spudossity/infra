@@ -80,7 +80,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(sum(increase(temporal_workflow_completed_total[1h])) or vector(0)) + (sum(temporal_workflow_completed_total unless temporal_workflow_completed_total offset 1h) or vector(0))",
+          "expr": "(sum(increase(temporal_workflow_completed_total[1h]) and temporal_workflow_completed_total offset 1h) or vector(0)) + (sum(max_over_time(temporal_workflow_completed_total[1h]) unless temporal_workflow_completed_total offset 1h) or vector(0))",
           "instant": true
         }
       ],
@@ -110,7 +110,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(sum(increase(temporal_workflow_failed_total[1h])) or vector(0)) + (sum(temporal_workflow_failed_total unless temporal_workflow_failed_total offset 1h) or vector(0))",
+          "expr": "(sum(increase(temporal_workflow_failed_total[1h]) and temporal_workflow_failed_total offset 1h) or vector(0)) + (sum(max_over_time(temporal_workflow_failed_total[1h]) unless temporal_workflow_failed_total offset 1h) or vector(0))",
           "instant": true
         }
       ],
@@ -204,12 +204,13 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (workflow_type) (rate(temporal_workflow_failed_total[5m])) or vector(0)",
+          "expr": "sum by (workflow_type) (rate(temporal_workflow_failed_total[5m]))",
           "legendFormat": "failed {{workflow_type}}"
         }
       ],
       "fieldConfig": {
         "defaults": {
+          "noValue": "0",
           "unit": "ops"
         },
         "overrides": []
