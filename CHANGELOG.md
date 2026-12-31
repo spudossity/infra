@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/spudossity/infra/compare/v0.7.0...v0.7.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **grafana-dashboards:** fix pod-phase, container-ready and Temporal panel queries ([#93](https://github.com/spudossity/infra/issues/93)) ([6456c4b](https://github.com/spudossity/infra/commit/6456c4b1261ff9b0cb51d3d37b7805c31ad85d1b))
+
 ## [0.7.0](https://github.com/spudossity/infra/compare/v0.6.0...v0.7.0) (2026-12-31)
 
 
