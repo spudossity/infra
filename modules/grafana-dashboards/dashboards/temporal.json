@@ -66,7 +66,7 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "Workflows started (1h)",
+      "title": "Workflows completed (1h)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -80,7 +80,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(increase(service_requests_total{job=\"temporal\",service_name=\"frontend\",operation=\"StartWorkflowExecution\",namespace!=\"temporal_system\"}[1h])) or vector(0)",
+          "expr": "sum(increase(temporal_workflow_completed_total{job=\"temporal\"}[1h])) or vector(0)",
           "instant": true
         }
       ],
@@ -170,13 +170,13 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(service_requests_total{job=\"temporal\",service_name=\"frontend\",operation=\"StartWorkflowExecution\",namespace!=\"temporal_system\"}[5m]))",
-          "legendFormat": "started"
+          "expr": "sum(rate(schedule_action_success{job=\"temporal\"}[5m]))",
+          "legendFormat": "schedule actions started"
         },
         {
           "refId": "B",
-          "expr": "sum(rate(workflow_success_total{job=\"temporal\"}[5m]))",
-          "legendFormat": "succeeded"
+          "expr": "sum(rate(temporal_workflow_completed_total{job=\"temporal\"}[5m]))",
+          "legendFormat": "completed"
         },
         {
           "refId": "C",
