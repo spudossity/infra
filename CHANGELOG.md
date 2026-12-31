@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0](https://github.com/spudossity/infra/compare/v0.5.0...v0.6.0) (2026-12-31)
+
+
+### Features
+
+* **grafana-alerting:** add StewardScheduleOverdue alert ([#85](https://github.com/spudossity/infra/issues/85)) ([e09f1e4](https://github.com/spudossity/infra/commit/e09f1e49885a2039fa0b9dce6f6ca5e21c70cd49))
+
+
+### Bug Fixes
+
+* **grafana-alerting:** send instant as a boolean and surface eval errors ([#78](https://github.com/spudossity/infra/issues/78)) ([85be8f4](https://github.com/spudossity/infra/commit/85be8f4e65020135400b13b0bc2d33ba592e1e53)), refs [#77](https://github.com/spudossity/infra/issues/77)
+
 ## [0.5.0](https://github.com/spudossity/infra/compare/v0.4.0...v0.5.0) (2026-12-24)
 
 
