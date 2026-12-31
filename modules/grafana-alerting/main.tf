@@ -248,3 +248,8 @@ resource "grafana_notification_policy" "this" {
     }
   }
 }
+
+module "dashboards" {
+  source      = "../grafana-dashboards"
+  folder_uids = { for k, f in grafana_folder.this : k => f.uid }
+}
