@@ -41,19 +41,21 @@ run "defaults" {
     error_message = "Every rule should be paused and routed to lead-engineer."
   }
 
-  # The six pre-existing rules keep today's hardcoded states.
+  # Every rule, by uid, is OK on no data and Error on a failed evaluation. The
+  # uid set is exact, so a new rule must be added here too.
   assert {
-    condition = alltrue([
-      for k, g in grafana_rule_group.this : k == "dependency-steward" || alltrue([
-        for r in g.rule : r.no_data_state == "OK" && r.exec_err_state == "Error"
-      ])
-    ])
-    error_message = "Rules without overrides should stay OK on no data and Error on a failed evaluation."
-  }
-
-  assert {
-    condition     = sum([for k, g in grafana_rule_group.this : k == "dependency-steward" ? 0 : length(g.rule)]) == 6
-    error_message = "Expected the six pre-existing rules outside the dependency-steward group."
+    condition = {
+      for r in flatten([for g in grafana_rule_group.this : g.rule]) : r.uid => "${r.no_data_state}/${r.exec_err_state}"
+      } == {
+      argocd_app_unhealthy         = "OK/Error"
+      argocd_app_out_of_sync       = "OK/Error"
+      steward_schedule_overdue     = "OK/Error"
+      eso_externalsecret_not_ready = "OK/Error"
+      gatekeeper_violation         = "OK/Error"
+      gatekeeper_deny_violations   = "OK/Error"
+      renovate_job_failed          = "OK/Error"
+    }
+    error_message = "Every rule should be OK on no data and Error on a failed evaluation, and the rule uids should be exactly the seven known ones."
   }
 
   assert {
@@ -67,30 +69,22 @@ run "defaults" {
       one(grafana_rule_group.this["dependency-steward"].rule).name == "StewardScheduleOverdue" &&
       one(grafana_rule_group.this["dependency-steward"].rule).for == "10m" &&
       one(grafana_rule_group.this["dependency-steward"].rule).labels["source"] == "dependency-steward" &&
-      one(grafana_rule_group.this["dependency-steward"].rule).annotations["summary"] == "Dependency steward schedule has had no run within interval + 30m, or the steward stopped reporting"
+      one(grafana_rule_group.this["dependency-steward"].rule).annotations["summary"] == "Dependency steward schedule has had no run within interval + 30m, or the steward stopped reporting while the cluster is up"
     )
     error_message = "StewardScheduleOverdue should carry the uid, title, 10m for, source label, and summary from the design."
   }
 
   assert {
     condition = (
-      one(grafana_rule_group.this["dependency-steward"].rule).no_data_state == "Alerting" &&
-      one(grafana_rule_group.this["dependency-steward"].rule).exec_err_state == "OK"
-    )
-    error_message = "StewardScheduleOverdue should alert on no data and be OK on a failed evaluation."
-  }
-
-  assert {
-    condition = (
       one(grafana_rule_group.this["dependency-steward"].rule).data[0].datasource_uid == "grafanacloud-prom" &&
       one(grafana_rule_group.this["dependency-steward"].rule).data[0].relative_time_range[0].from == 300 &&
-      jsondecode(one(grafana_rule_group.this["dependency-steward"].rule).data[0].model).expr == "max(steward_schedule_overdue)" &&
+      jsondecode(one(grafana_rule_group.this["dependency-steward"].rule).data[0].model).expr == "max(steward_schedule_overdue) or on() (count(argocd_app_info) * 0 + 1 unless on() count(steward_schedule_overdue))" &&
       jsondecode(one(grafana_rule_group.this["dependency-steward"].rule).data[0].model).instant == true &&
       one(grafana_rule_group.this["dependency-steward"].rule).data[1].datasource_uid == "__expr__" &&
       jsondecode(one(grafana_rule_group.this["dependency-steward"].rule).data[1].model).conditions[0].evaluator.type == "gt" &&
       jsondecode(one(grafana_rule_group.this["dependency-steward"].rule).data[1].model).conditions[0].evaluator.params[0] == 0
     )
-    error_message = "StewardScheduleOverdue should be an instant max(steward_schedule_overdue) query over 300s with a > 0 threshold."
+    error_message = "StewardScheduleOverdue should be an instant cluster-aware steward query over 300s with a > 0 threshold."
   }
 
   assert {

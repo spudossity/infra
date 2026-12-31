@@ -55,13 +55,10 @@ locals {
           title      = "StewardScheduleOverdue"
           datasource = "prometheus"
           from       = 300
-          expr       = "max(steward_schedule_overdue)"
+          expr       = "max(steward_schedule_overdue) or on() (count(argocd_app_info) * 0 + 1 unless on() count(steward_schedule_overdue))"
           for        = "10m"
           source     = "dependency-steward"
-          summary    = "Dependency steward schedule has had no run within interval + 30m, or the steward stopped reporting"
-          # No data means the steward stopped reporting, which is the failure to catch.
-          no_data_state  = "Alerting"
-          exec_err_state = "OK"
+          summary    = "Dependency steward schedule has had no run within interval + 30m, or the steward stopped reporting while the cluster is up"
         }
       }
     }
@@ -166,8 +163,8 @@ resource "grafana_rule_group" "this" {
       name           = rule.value.title
       condition      = "C"
       for            = rule.value.for
-      no_data_state  = lookup(rule.value, "no_data_state", "OK")
-      exec_err_state = lookup(rule.value, "exec_err_state", "Error")
+      no_data_state  = "OK"
+      exec_err_state = "Error"
       is_paused      = var.rules_paused
 
       labels = {
