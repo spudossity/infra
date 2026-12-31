@@ -48,6 +48,23 @@ locals {
         }
       }
     }
+    dependency-steward = {
+      folder = "platform"
+      rules = {
+        steward_schedule_overdue = {
+          title      = "StewardScheduleOverdue"
+          datasource = "prometheus"
+          from       = 300
+          expr       = "max(steward_schedule_overdue)"
+          for        = "10m"
+          source     = "dependency-steward"
+          summary    = "Dependency steward schedule has had no run within interval + 30m, or the steward stopped reporting"
+          # No data means the steward stopped reporting, which is the failure to catch.
+          no_data_state  = "Alerting"
+          exec_err_state = "OK"
+        }
+      }
+    }
     external-secrets = {
       folder = "platform"
       rules = {
@@ -149,8 +166,8 @@ resource "grafana_rule_group" "this" {
       name           = rule.value.title
       condition      = "C"
       for            = rule.value.for
-      no_data_state  = "OK"
-      exec_err_state = "Error"
+      no_data_state  = lookup(rule.value, "no_data_state", "OK")
+      exec_err_state = lookup(rule.value, "exec_err_state", "Error")
       is_paused      = var.rules_paused
 
       labels = {
