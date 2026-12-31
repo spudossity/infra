@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/spudossity/infra/compare/v0.6.0...v0.7.0) (2026-12-31)
+
+
+### Features
+
+* **grafana:** Cloud dashboards as code in modules/grafana-dashboards ([#88](https://github.com/spudossity/infra/issues/88)) ([0768509](https://github.com/spudossity/infra/commit/0768509cf687ab4f2c48d797e3d6110991ef2348))
+
 ## [0.6.0](https://github.com/spudossity/infra/compare/v0.5.0...v0.6.0) (2026-12-31)
 
 
