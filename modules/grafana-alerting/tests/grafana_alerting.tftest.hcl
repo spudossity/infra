@@ -23,22 +23,68 @@ run "defaults" {
   }
 
   assert {
-    condition     = toset(keys(grafana_rule_group.this)) == toset(["argocd", "external-secrets", "gatekeeper", "renovate"])
-    error_message = "Expected the four rule groups."
+    condition     = toset(keys(grafana_rule_group.this)) == toset(["argocd", "dependency-steward", "external-secrets", "gatekeeper", "renovate"])
+    error_message = "Expected the five rule groups."
   }
 
   assert {
-    condition     = sum([for g in grafana_rule_group.this : length(g.rule)]) == 6
-    error_message = "Expected six rules across the groups."
+    condition     = sum([for g in grafana_rule_group.this : length(g.rule)]) == 7
+    error_message = "Expected seven rules across the groups."
   }
 
   assert {
     condition = alltrue([
       for g in grafana_rule_group.this : alltrue([
-        for r in g.rule : r.is_paused == true && r.labels["notify"] == "lead-engineer" && r.no_data_state == "OK" && r.exec_err_state == "Error"
+        for r in g.rule : r.is_paused == true && r.labels["notify"] == "lead-engineer"
       ])
     ])
-    error_message = "Every rule should be paused, routed to lead-engineer, OK on no data, and Error on a failed evaluation."
+    error_message = "Every rule should be paused and routed to lead-engineer."
+  }
+
+  # Every rule, by uid, is OK on no data and Error on a failed evaluation. The
+  # uid set is exact, so a new rule must be added here too.
+  assert {
+    condition = {
+      for r in flatten([for g in grafana_rule_group.this : g.rule]) : r.uid => "${r.no_data_state}/${r.exec_err_state}"
+      } == {
+      argocd_app_unhealthy         = "OK/Error"
+      argocd_app_out_of_sync       = "OK/Error"
+      steward_schedule_overdue     = "OK/Error"
+      eso_externalsecret_not_ready = "OK/Error"
+      gatekeeper_violation         = "OK/Error"
+      gatekeeper_deny_violations   = "OK/Error"
+      renovate_job_failed          = "OK/Error"
+    }
+    error_message = "Every rule should be OK on no data and Error on a failed evaluation, and the rule uids should be exactly the seven known ones."
+  }
+
+  assert {
+    condition     = grafana_rule_group.this["dependency-steward"].name == "dependency-steward" && grafana_rule_group.this["dependency-steward"].interval_seconds == 60
+    error_message = "The dependency-steward group should be named and evaluated every 60s."
+  }
+
+  assert {
+    condition = (
+      one(grafana_rule_group.this["dependency-steward"].rule).uid == "steward_schedule_overdue" &&
+      one(grafana_rule_group.this["dependency-steward"].rule).name == "StewardScheduleOverdue" &&
+      one(grafana_rule_group.this["dependency-steward"].rule).for == "10m" &&
+      one(grafana_rule_group.this["dependency-steward"].rule).labels["source"] == "dependency-steward" &&
+      one(grafana_rule_group.this["dependency-steward"].rule).annotations["summary"] == "Dependency steward schedule has had no run within interval + 30m, or the steward stopped reporting while the cluster is up"
+    )
+    error_message = "StewardScheduleOverdue should carry the uid, title, 10m for, source label, and summary from the design."
+  }
+
+  assert {
+    condition = (
+      one(grafana_rule_group.this["dependency-steward"].rule).data[0].datasource_uid == "grafanacloud-prom" &&
+      one(grafana_rule_group.this["dependency-steward"].rule).data[0].relative_time_range[0].from == 300 &&
+      jsondecode(one(grafana_rule_group.this["dependency-steward"].rule).data[0].model).expr == "max(steward_schedule_overdue) or on() (count(argocd_app_info) * 0 + 1 unless on() count(steward_schedule_overdue))" &&
+      jsondecode(one(grafana_rule_group.this["dependency-steward"].rule).data[0].model).instant == true &&
+      one(grafana_rule_group.this["dependency-steward"].rule).data[1].datasource_uid == "__expr__" &&
+      jsondecode(one(grafana_rule_group.this["dependency-steward"].rule).data[1].model).conditions[0].evaluator.type == "gt" &&
+      jsondecode(one(grafana_rule_group.this["dependency-steward"].rule).data[1].model).conditions[0].evaluator.params[0] == 0
+    )
+    error_message = "StewardScheduleOverdue should be an instant cluster-aware steward query over 300s with a > 0 threshold."
   }
 
   assert {

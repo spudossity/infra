@@ -48,6 +48,20 @@ locals {
         }
       }
     }
+    dependency-steward = {
+      folder = "platform"
+      rules = {
+        steward_schedule_overdue = {
+          title      = "StewardScheduleOverdue"
+          datasource = "prometheus"
+          from       = 300
+          expr       = "max(steward_schedule_overdue) or on() (count(argocd_app_info) * 0 + 1 unless on() count(steward_schedule_overdue))"
+          for        = "10m"
+          source     = "dependency-steward"
+          summary    = "Dependency steward schedule has had no run within interval + 30m, or the steward stopped reporting while the cluster is up"
+        }
+      }
+    }
     external-secrets = {
       folder = "platform"
       rules = {
