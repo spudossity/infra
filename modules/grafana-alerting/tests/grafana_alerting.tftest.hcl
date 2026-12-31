@@ -121,6 +121,55 @@ run "defaults" {
   }
 }
 
+# Folders and dashboard UIDs are computed, so this run applies against the mocked provider.
+run "dashboards" {
+  command = apply
+
+  assert {
+    condition     = toset(module.dashboards.dashboard_uids) == toset(["argocd-sync-health", "cluster-pod-health", "external-secrets", "gatekeeper-violations", "genai-agents", "temporal"])
+    error_message = "Expected exactly the six dashboards, keyed by their JSON uid."
+  }
+
+  assert {
+    condition     = length(module.dashboards.dashboards) == 6
+    error_message = "Expected six grafana_dashboard resources."
+  }
+
+  assert {
+    condition = alltrue([
+      for k, d in module.dashboards.dashboards :
+      d.folder == (k == "gatekeeper-violations" ? grafana_folder.this["gatekeeper"].uid : grafana_folder.this["platform"].uid)
+    ])
+    error_message = "gatekeeper-violations should be in the Gatekeeper folder and the other five in Platform."
+  }
+
+  assert {
+    condition     = alltrue([for d in module.dashboards.dashboards : d.overwrite == false])
+    error_message = "Dashboards must set overwrite = false so a UID collision fails the apply."
+  }
+
+  assert {
+    condition = alltrue([
+      for d in module.dashboards.dashboards :
+      !strcontains(d.config_json, "\"uid\":\"prometheus\"") && !strcontains(d.config_json, "\"uid\":\"loki\"") && !strcontains(d.config_json, "\"uid\":\"tempo\"")
+    ])
+    error_message = "No rendered dashboard may keep an in-cluster datasource UID."
+  }
+
+  assert {
+    condition     = strcontains(module.dashboards.dashboards["temporal"].config_json, "\"uid\":\"temporal\"")
+    error_message = "The temporal dashboard must keep its own uid; the remap must not touch it."
+  }
+
+  assert {
+    condition = alltrue([
+      for k, d in module.dashboards.dashboards :
+      jsondecode(d.config_json).uid == k && alltrue([for p in jsondecode(d.config_json).panels : contains(["grafanacloud-prom", "grafanacloud-logs", "grafanacloud-traces"], p.datasource.uid)])
+    ])
+    error_message = "Each dashboard keeps its explicit uid and every panel datasource uid is a Grafana Cloud UID."
+  }
+}
+
 run "unpaused" {
   command = plan
 

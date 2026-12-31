@@ -15,7 +15,7 @@ EOF
 }
 
 terraform {
-  source = "${get_repo_root()}/modules/grafana-alerting"
+  source = "${get_repo_root()}/modules//grafana-alerting"
 }
 
 dependency "key_vault" {
