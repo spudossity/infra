@@ -110,7 +110,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(increase(workflow_failed_total{job=\"temporal\"}[1h])) or vector(0)",
+          "expr": "(sum(increase(temporal_workflow_failed_total[1h])) or vector(0)) + (sum(temporal_workflow_failed_total unless temporal_workflow_failed_total offset 1h) or vector(0))",
           "instant": true
         }
       ],
@@ -176,13 +176,8 @@
         },
         {
           "refId": "B",
-          "expr": "sum(rate(temporal_workflow_failed_total[5m]))",
+          "expr": "sum(rate(temporal_workflow_failed_total[5m])) or vector(0)",
           "legendFormat": "failed"
-        },
-        {
-          "refId": "C",
-          "expr": "sum(rate(workflow_timeout_total{job=\"temporal\"}[5m]))",
-          "legendFormat": "timed out"
         }
       ],
       "fieldConfig": {
@@ -209,13 +204,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (workflowType) (rate(workflow_failed_total{job=\"temporal\"}[5m]))",
-          "legendFormat": "failed {{workflowType}}"
-        },
-        {
-          "refId": "B",
-          "expr": "sum by (workflowType) (rate(workflow_timeout_total{job=\"temporal\"}[5m]))",
-          "legendFormat": "timed out {{workflowType}}"
+          "expr": "sum by (workflow_type) (rate(temporal_workflow_failed_total[5m])) or vector(0)",
+          "legendFormat": "failed {{workflow_type}}"
         }
       ],
       "fieldConfig": {
