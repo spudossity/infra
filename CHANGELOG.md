@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.2](https://github.com/spudossity/infra/compare/v0.7.1...v0.7.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **grafana-dashboards:** Temporal SDK metrics for completion panels; real 0 for Pending/Failed ([#100](https://github.com/spudossity/infra/issues/100)) ([a65911c](https://github.com/spudossity/infra/commit/a65911cf80b2364baa3ee6ba783feec19da5e69d))
+
 ## [0.7.1](https://github.com/spudossity/infra/compare/v0.7.0...v0.7.1) (2026-12-31)
 
 
