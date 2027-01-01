@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/spudossity/infra/compare/v0.7.3...v0.8.0) (2027-01-01)
+
+
+### Features
+
+* **ingress-ip:** static ingress public IP, DNS label, role assignment ([#107](https://github.com/spudossity/infra/issues/107)) ([cc06f70](https://github.com/spudossity/infra/commit/cc06f70ec2a5f6437cadad5f0b6aa4b956efe442))
+
 ## [0.7.3](https://github.com/spudossity/infra/compare/v0.7.2...v0.7.3) (2027-01-01)
 
 
