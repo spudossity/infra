@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.3](https://github.com/spudossity/infra/compare/v0.7.2...v0.7.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **grafana-alerting:** set query_type on Loki rule data ([#103](https://github.com/spudossity/infra/issues/103)) ([be7a59b](https://github.com/spudossity/infra/commit/be7a59b0577ed4ab9f3e07f9c69eae17d0b9da64)), refs [#89](https://github.com/spudossity/infra/issues/89)
+
 ## [0.7.2](https://github.com/spudossity/infra/compare/v0.7.1...v0.7.2) (2026-12-31)
 
 
