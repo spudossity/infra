@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/spudossity/infra/compare/v0.8.0...v0.9.0) (2027-01-01)
+
+
+### Features
+
+* **games-identity:** add GitHub OIDC identity for games image pushes ([#110](https://github.com/spudossity/infra/issues/110)) ([c8c294f](https://github.com/spudossity/infra/commit/c8c294f9a6befb00fa3223a8f32fa96c08745574)), refs [#109](https://github.com/spudossity/infra/issues/109)
+
 ## [0.8.0](https://github.com/spudossity/infra/compare/v0.7.3...v0.8.0) (2027-01-01)
 
 
