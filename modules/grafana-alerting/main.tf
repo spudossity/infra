@@ -180,6 +180,10 @@ resource "grafana_rule_group" "this" {
       data {
         ref_id         = "A"
         datasource_uid = local.datasource_uids[rule.value.datasource]
+        # The provider reads queryType back from the model into query_type, so
+        # leaving it unset plans "instant" -> null on every run. Prometheus
+        # rules carry no queryType in the model and read back null.
+        query_type = rule.value.datasource == "prometheus" ? null : "instant"
 
         relative_time_range {
           from = rule.value.from
