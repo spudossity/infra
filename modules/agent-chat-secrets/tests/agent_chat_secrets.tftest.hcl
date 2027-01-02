@@ -89,7 +89,7 @@ run "generates_strong_passwords_and_hex_keys" {
       password.min_lower >= 1 &&
       password.min_numeric >= 1 &&
       password.min_special >= 1 &&
-      password.override_special == "!#%*-_=+."
+      password.override_special == "!#%*-=+."
     ])
     error_message = "Passwords must be at least 24 characters with upper, lower, numeric and safe special characters."
   }
