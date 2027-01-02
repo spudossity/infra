@@ -6,7 +6,7 @@ resource "random_password" "password" {
 
   length           = 32
   special          = true
-  override_special = "!#%*-_=+."
+  override_special = "!#%*-=+."
   min_upper        = 1
   min_lower        = 1
   min_numeric      = 1
