@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.10.0](https://github.com/spudossity/infra/compare/v0.9.0...v0.10.0) (2027-01-02)
+
+
+### Features
+
+* **agent-chat-secrets:** generate agent-chat secrets in dev Key Vault ([#117](https://github.com/spudossity/infra/issues/117)) ([701b491](https://github.com/spudossity/infra/commit/701b49184a23a6416a733a8f4815728befa19c3f))
+* **dev:** add agents-ip unit with second static public IP ([#115](https://github.com/spudossity/infra/issues/115)) ([94fd1e4](https://github.com/spudossity/infra/commit/94fd1e4145d07a31cc420431632acf39b5ecd7e0)), refs [#114](https://github.com/spudossity/infra/issues/114)
+
+
+### Bug Fixes
+
+* **key-vault:** remove temporary deploy identity Secrets Officer role ([#119](https://github.com/spudossity/infra/issues/119)) ([f0a3681](https://github.com/spudossity/infra/commit/f0a36813bc06f61fa15691ad7a2bd3edfafa5b67))
+
 ## [0.9.0](https://github.com/spudossity/infra/compare/v0.8.0...v0.9.0) (2027-01-01)
 
 
